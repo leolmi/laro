@@ -1,0 +1,20 @@
+.idea/
+node_modules/
+*.log
+bin/
+dist/
+.tmp/
+.storage/
+release/
+tmp/
+resources/js/neutralino.js
+resources/js/neutralino.d.ts
+# dati reali della rete (nomi, MAC, IP): mai nel repository
+devices.json
+history.json
+settings.json
+request.json
+*.local.*
+network-*.json
+request-*.json
+instance.json

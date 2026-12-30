@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "it.leo.laro",
+  "version": "0.1.0",
+  "defaultMode": "window",
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "none",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "app.*",
+    "window.*",
+    "events.*",
+    "filesystem.readFile",
+    "filesystem.writeFile",
+    "filesystem.createDirectory",
+    "filesystem.readDirectory",
+    "filesystem.remove",
+    "filesystem.getAbsolutePath",
+    "filesystem.getStats",
+    "filesystem.createWatcher",
+    "os.showMessageBox",
+    "filesystem.writeBinaryFile",
+    "os.setTray",
+    "os.open",
+    "os.getPath",
+    "os.execCommand",
+    "clipboard.writeText"
+  ],
+  "modes": {
+    "window": {
+      "title": "Laro",
+      "icon": "/resources/icons/window.png",
+      "width": 1040,
+      "height": 720,
+      "minWidth": 760,
+      "minHeight": 480,
+      "enableInspector": false,
+      "exitProcessOnClose": false,
+      "center": true,
+      "injectGlobals": true
+    }
+  },
+  "cli": {
+    "binaryName": "laro",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "clientLibrary": "/resources/js/neutralino.js",
+    "binaryVersion": "6.10.0",
+    "clientVersion": "6.10.0"
+  },
+  "applicationName": "Laro",
+  "description": "Tiene d'occhio la rete Wi-Fi e avvisa se compare un ospite inatteso",
+  "applicationIcon": "resources/icons/app.png"
+}

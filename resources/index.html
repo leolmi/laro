@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Laro</title>
+  <link rel="icon" href="icons/app.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Laro</h1>
+    <span id="network"></span>
+    <span class="spacer"></span>
+    <button id="scan" class="btn with-icon"><span class="icon" style="--icon: url(icons/radar.svg)"></span><span data-i18n="scanNow"></span></button>
+    <button id="settings-btn" class="btn icon-btn" data-i18n-title="settings"><span class="icon" style="--icon: url(icons/settings.svg)"></span></button>
+  </header>
+
+  <nav role="tablist">
+    <button id="tab-devices" role="tab" aria-controls="devices" aria-selected="true" class="with-icon"><span class="icon" style="--icon: url(icons/devices.svg)"></span><span data-i18n="devices"></span></button>
+    <button id="tab-history" role="tab" aria-controls="history" aria-selected="false" class="with-icon"><span class="icon" style="--icon: url(icons/history.svg)"></span><span data-i18n="history"></span></button>
+  </nav>
+
+  <div id="banner" hidden><span id="banner-text" class="grow"></span><button id="banner-btn" class="btn primary"></button></div>
+
+  <main>
+    <section id="devices" role="tabpanel" aria-labelledby="tab-devices">
+      <table>
+        <thead><tr>
+          <th></th><th data-i18n="colName"></th><th data-i18n="colIp"></th><th data-i18n="colMac"></th>
+          <th data-i18n="colFirst"></th><th data-i18n="colLast"></th><th class="center" data-i18n="colKnown"></th><th></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+    <section id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <p id="no-history" data-i18n="noHistory"></p>
+      <ol id="events"></ol>
+    </section>
+  </main>
+
+  <footer><p id="status" role="status"></p></footer>
+
+  <dialog id="rename">
+    <form method="dialog">
+      <h2 data-i18n="renameTitle"></h2>
+      <input id="rename-input" type="text" maxlength="60" autocomplete="off" data-i18n-title="renameTitle" />
+      <small data-i18n="renameHint"></small>
+      <div class="actions">
+        <button type="button" id="rename-cancel" class="btn" data-i18n="cancel"></button>
+        <button value="save" class="btn primary" data-i18n="save"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="report">
+    <form method="dialog">
+      <h2 id="report-title"></h2>
+      <p id="report-guess" role="status"></p>
+      <dl id="report-facts"></dl>
+      <small id="report-note"></small>
+      <div class="actions">
+        <button type="button" id="report-copy" class="btn" data-i18n="copy"></button>
+        <button type="button" id="report-again" class="btn" data-i18n="askAgain"></button>
+        <button class="btn primary" data-i18n="close"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2 data-i18n="settings"></h2>
+      <label class="row"><span class="grow" data-i18n="interval"></span><select id="setting-interval"></select></label>
+      <label class="row"><span class="grow" data-i18n="language"></span>
+        <select id="setting-language"><option value="system" data-i18n="system"></option><option value="it">Italiano</option><option value="en">English</option></select>
+      </label>
+      <label class="row"><span class="grow" data-i18n="theme"></span>
+        <select id="setting-theme"><option value="system" data-i18n="system"></option><option value="light" data-i18n="light"></option><option value="dark" data-i18n="dark"></option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="setting-autostart" /> <span data-i18n="autostart"></span></label>
+      <small id="autostart-sources" data-i18n="autostartSources" hidden></small>
+      <small data-i18n="closeHint"></small>
+      <label class="check"><input type="checkbox" id="setting-check-updates" /> <span data-i18n="checkOnStart"></span></label>
+      <div class="row">
+        <span class="grow" id="app-version"></span>
+        <button type="button" id="btn-check-updates" class="btn" data-i18n="checkNow"></button>
+      </div>
+      <div class="actions"><button class="btn" data-i18n="close"></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="update">
+    <form method="dialog">
+      <h2 data-i18n="newVersion"></h2>
+      <p id="update-text"></p>
+      <pre id="update-notes"></pre>
+      <p id="update-blocker" class="update-blocker"></p>
+      <div class="actions">
+        <button value="skip" class="btn" data-i18n="skip"></button>
+        <button value="page" class="btn" data-i18n="openPage"></button>
+        <button value="later" class="btn" data-i18n="later"></button>
+        <button value="install" class="btn primary" id="btn-install-update" data-i18n="install"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/neutralino.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

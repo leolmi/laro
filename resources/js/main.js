@@ -109,7 +109,8 @@ function deviceRow(device) {
 
   const actions = el('td', { className: 'row-actions' });
   if (device.kind !== 'self') actions.append(iconButton('manage_search', t('identify'), () => openReport(device.id)));
-  actions.append(iconButton('edit', t('rename'), () => rename(device)));
+  actions.append(iconButton('content_copy', t('copyDevice'), (e) => copyDevice(device, e.currentTarget)),
+    iconButton('edit', t('rename'), () => rename(device)));
   if (!device.kind) actions.append(iconButton('delete', t('forget'), () => askForget(device)));
 
   return el('tr', { className: device.known ? '' : 'unknown' },
@@ -177,17 +178,43 @@ let reported = null;
 /** Dispositivi a cui si sta chiedendo adesso. */
 const asking = new Set();
 
-function reportFacts(device) {
+/** Righe del report, se c'è, più IP e MAC. */
+function deviceFacts(device) {
   const r = device.report;
   const mac = state.sharedMacs.includes(device.mac) ? 'macShared' : (isRandomMac(device.mac) ? 'macRandom' : 'macReal');
   return [
-    [t('factName'), r.names.join(', ')],
-    [t('factModel'), r.model],
-    [t('factPorts'), r.open.map((p) => `${p} (${PORTS[p]})`).join(', ') || t('nonePorts', { n: Object.keys(PORTS).length })],
-    [t('factServices'), r.services.join(', ') || t('none')],
+    ...(r ? [
+      [t('factName'), r.names.join(', ')],
+      [t('factModel'), r.model],
+      [t('factPorts'), r.open.map((p) => `${p} (${PORTS[p]})`).join(', ') || t('nonePorts', { n: Object.keys(PORTS).length })],
+      [t('factServices'), r.services.join(', ') || t('none')],
+    ] : []),
     ['IP', device.ip],
     [t('factMac'), `${device.mac} · ${{ macShared: t('macShared'), macRandom: t('macRandom'), macReal: t('macReal') }[mac]}`],
   ].filter(([, value]) => value);
+}
+
+/** Tutto quello che si sa del dispositivo, in testo semplice, per cercare informazioni altrove. */
+function deviceText(device) {
+  const facts = [
+    [t('routerName'), device.label ? device.name : ''],
+    ...deviceFacts(device),
+    [t('colFirst'), when(device.first)],
+    [t('colLast'), when(device.last)],
+  ].filter(([, value]) => value).map(([k, v]) => `${k}: ${v}`);
+  const report = device.report ? [guessText(device.report)] : [];
+  return [device.label || device.name || t('noName'), ...report, ...facts].join('\n');
+}
+
+async function copyDevice(device, button) {
+  await Neutralino.clipboard.writeText(deviceText(device));
+  const icon = button.querySelector('.icon');
+  icon.style.setProperty('--icon', 'url(icons/check.svg)');
+  button.title = t('copied');
+  setTimeout(() => {
+    icon.style.setProperty('--icon', 'url(icons/content_copy.svg)');
+    button.title = t('copyDevice');
+  }, 1500);
 }
 
 function guessText({ guess, sure }) {
@@ -203,7 +230,7 @@ function renderReport(error = '') {
   $('report-title').textContent = displayName(device);
   $('report').classList.toggle('busy', busy);
   $('report-guess').textContent = error || (busy ? t('identifying', { name: displayName(device) }) : report ? guessText(report) : '');
-  $('report-facts').replaceChildren(...(report ? reportFacts(device) : []).flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+  $('report-facts').replaceChildren(...(report ? deviceFacts(device) : []).flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
   $('report-note').textContent = report ? t('reportAt', { time: when(report.at) }) : t('identifyHint');
   $('report-again').disabled = busy;
   $('report-copy').hidden = !report;
@@ -241,9 +268,7 @@ async function identify(id) {
 
 $('report-again').onclick = () => identify(reported);
 $('report-copy').onclick = async () => {
-  const device = state.devices.find((d) => d.id === reported);
-  await Neutralino.clipboard.writeText([displayName(device), guessText(device.report),
-    ...reportFacts(device).map(([k, v]) => `${k}: ${v}`), $('report-note').textContent].join('\n'));
+  await Neutralino.clipboard.writeText(deviceText(state.devices.find((d) => d.id === reported)));
   $('report-copy').textContent = t('copied');
 };
 

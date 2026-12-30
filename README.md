@@ -4,6 +4,8 @@ Tiene d'occhio la rete Wi-Fi di casa e avvisa con una notifica di Windows se com
 
 *Laro watches your home Wi-Fi and shows a Windows notification when an unknown device appears. It only observes: no blocking, no traffic capture. Interface in Italian and English.*
 
+![Laro con una rete inventata](docs/screenshot.png)
+
 ## Uso
 
 Scarica `laro-win_x64.exe` dalle [release](https://github.com/leolmi/laro/releases) e avvialo: dopo la prima scansione segna i dispositivi che riconosci. Laro scansiona ogni 10 minuti (si cambia nelle impostazioni) o con **Scansiona ora**.

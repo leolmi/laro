@@ -64,8 +64,10 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: #0f766e; }
 #events time { flex: none; width: 110px; color: var(--muted); font-variant-numeric: tabular-nums; }
 #no-history { text-align: center; color: var(--muted); }
 
-footer { padding: 8px 16px; background: var(--surface); border-top: 1px solid var(--border); }
-#status { margin: 0; min-height: 1.4em; color: var(--muted); overflow-wrap: anywhere; }
+footer { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--surface); border-top: 1px solid var(--border); }
+/* tempo fino alla prossima scansione: un settore che si riempie (--elapsed da 0 a 1) */
+#countdown { flex: none; width: 18px; height: 18px; border: 2px solid #14b8a6; border-radius: 50%; background: conic-gradient(#14b8a6 calc(var(--elapsed, 0) * 1turn), transparent 0) content-box; padding: 1px; }
+#status { flex: 1; min-width: 0; margin: 0; min-height: 1.4em; color: var(--muted); overflow-wrap: anywhere; }
 #status.error { color: var(--error); }
 
 dialog { width: 480px; max-width: 94vw; max-height: 90vh; padding: 0; border: none; border-radius: 10px; background: var(--surface); color: var(--text); }

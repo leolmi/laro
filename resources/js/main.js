@@ -12,8 +12,9 @@ import {
 const UPDATE_STARTUP_DELAY = 3000;
 const INTERVALS = [5, 10, 15, 30, 60];
 const DEFAULT_INTERVAL = 10;
-/** Ogni quanto si guarda se è ora di scansionare: con l'orologio, così vale anche dopo la sospensione del PC. */
-const TICK = 20000;
+/** Ogni quanto si aggiorna il cerchio e si guarda se è ora di scansionare: con l'orologio, così vale anche dopo la
+ * sospensione del PC. A finestra nascosta il WebView rallenta i timer, al più a uno al minuto. */
+const TICK = 1000;
 /** Argomento dell'avvio con Windows: solo icona nell'area di notifica. */
 const TRAY_ARGS = '--window-hidden=true';
 
@@ -265,6 +266,23 @@ $('rename-cancel').onclick = () => $('rename').close('');
 
 const interval = () => (Number($('setting-interval').value) || DEFAULT_INTERVAL) * 60000;
 
+/** Il cerchio si riempie fino alla prossima scansione, che parte quando è pieno. */
+function renderCountdown() {
+  const circle = $('countdown');
+  circle.hidden = blocked;
+  const left = working ? interval() : Math.max(0, lastAttempt + interval() - Date.now());
+  circle.style.setProperty('--elapsed', (1 - left / interval()).toFixed(4));
+  const title = working ? t('scanning') : left < 60000 ? t('nextScanSoon') : t('nextScan', { n: Math.ceil(left / 60000) });
+  if (circle.title === title) return;
+  circle.title = title;
+  circle.setAttribute('aria-label', title);
+}
+
+function tick() {
+  if (Date.now() - lastAttempt >= interval()) scan();
+  renderCountdown();
+}
+
 async function notify(devices) {
   const line = (d) => `${displayName(d)}${displayName(d) === d.ip ? '' : ` · ${d.ip}`}`;
   let title;
@@ -492,5 +510,5 @@ if (!await claimInstance(exeName(), showWindow)) {
   initUpdates(settings);
   await openNetwork(settings.network || '');
   scan();
-  setInterval(() => { if (Date.now() - lastAttempt >= interval()) scan(); }, TICK);
+  setInterval(tick, TICK);
 }

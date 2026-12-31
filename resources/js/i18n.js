@@ -3,7 +3,7 @@
 const it = {
   scanning: 'Scansione in corso…',
   settings: 'Impostazioni',
-  devices: 'Dispositivi',
+  devices: 'Wi-Fi',
   history: 'Storico',
   starting: 'Avvio…',
   lastScan: 'Ultima scansione {time} · {present} rispondono su {total} · prossima {next}',
@@ -137,7 +137,7 @@ const it = {
 const en = {
   scanning: 'Scanning…',
   settings: 'Settings',
-  devices: 'Devices',
+  devices: 'Wi-Fi',
   history: 'History',
   starting: 'Starting…',
   lastScan: 'Last scan {time} · {present} of {total} answering · next {next}',

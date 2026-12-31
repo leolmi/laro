@@ -551,6 +551,7 @@ if (!await claimInstance(exeName(), showWindow)) {
 } else {
   Neutralino.events.on('windowClose', () => Neutralino.window.hide());
   Neutralino.events.on('trayMenuItemClicked', ({ detail }) => (detail.id === 'quit' ? quit() : showWindow()));
+  Neutralino.window.setTitle(`Laro - v${NL_APPVERSION}`).catch(() => {});
   const settings = await initSettings();
   initAutostart();
   initUpdates(settings);

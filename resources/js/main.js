@@ -10,6 +10,8 @@ import {
 } from './updater.js';
 
 const UPDATE_STARTUP_DELAY = 3000;
+/** Per quanto resta in basso la scritta "aggiornato alla versione…". */
+const UPDATED_NOTE = 60000;
 const INTERVALS = [5, 10, 15, 30, 60];
 const DEFAULT_INTERVAL = 10;
 /** Ogni quanto si aggiorna il cerchio e si guarda se è ora di scansionare: con l'orologio, così vale anche dopo la
@@ -47,6 +49,21 @@ function setWorking(on) {
   document.body.classList.toggle('working', on);
   $('countdown').setAttribute('aria-disabled', on);
   renderCountdown();
+}
+
+/**
+ * Messaggio nella pagina, mai Neutralino.os.showMessageBox: finché quello è aperto, anche nascosto dietro la finestra,
+ * Neutralino non esegue altre chiamate e la scansione resta ferma. Con `confirm` (testo del pulsante) chiede conferma
+ * e risponde 'YES'.
+ */
+function showMessage(title, text, confirm = '') {
+  const actions = el('div', { className: 'actions' }, el('button', { className: 'btn', textContent: t(confirm ? 'cancel' : 'close') }));
+  if (confirm) actions.append(el('button', { className: 'btn primary', value: 'YES', textContent: confirm }));
+  const dlg = el('dialog', {}, el('form', { method: 'dialog' },
+    el('h2', { textContent: title }), el('p', { className: 'message', textContent: text }), actions));
+  document.body.append(dlg);
+  dlg.showModal();
+  return new Promise((resolve) => dlg.addEventListener('close', () => { dlg.remove(); resolve(dlg.returnValue); }, { once: true }));
 }
 
 // ---------- date ----------
@@ -274,7 +291,7 @@ $('report-copy').onclick = async () => {
 };
 
 async function askForget(device) {
-  const answer = await Neutralino.os.showMessageBox('Laro', t('forgetConfirm', { name: displayName(device) }), 'YES_NO', 'QUESTION');
+  const answer = await showMessage('Laro', t('forgetConfirm', { name: displayName(device) }), t('forgetYes'));
   if (answer === 'YES') change(() => forget(state, device.id));
 }
 
@@ -407,7 +424,7 @@ async function initAutostart() {
       const dir = await appDir();
       await setAutostart(box.checked, `${dir}\\${exeName()}`, dir, TRAY_ARGS);
     } catch (err) {
-      Neutralino.os.showMessageBox('Laro', t('autostartFailed', { message: messageOf(err) }), 'OK', 'ERROR');
+      showMessage('Laro', t('autostartFailed', { message: messageOf(err) }));
     }
     box.checked = await autostartEnabled();
   };
@@ -466,7 +483,7 @@ async function checkForUpdates(manual) {
   try {
     release = await latestRelease();
   } catch (err) {
-    if (manual) Neutralino.os.showMessageBox(t('updates'), t('checkFailed', { message: messageOf(err) }), 'OK', 'ERROR');
+    if (manual) showMessage(t('updates'), t('checkFailed', { message: messageOf(err) }));
     else console.warn('Verifica degli aggiornamenti non riuscita', err);
     return;
   } finally {
@@ -475,7 +492,7 @@ async function checkForUpdates(manual) {
     btn.textContent = t('checkNow');
   }
   if (!release || compareVersions(release.version, NL_APPVERSION) <= 0) {
-    if (manual) Neutralino.os.showMessageBox(t('updates'), t('upToDate', { version: NL_APPVERSION }), 'OK', 'INFO');
+    if (manual) showMessage(t('updates'), t('upToDate', { version: NL_APPVERSION }));
     return;
   }
   if (!manual && (await loadSettings()).skippedVersion === release.version) return;
@@ -502,7 +519,7 @@ async function offerUpdate(release) {
 
 async function startUpdate(release) {
   if (working) {
-    Neutralino.os.showMessageBox(t('updates'), t('waitScan'), 'OK', 'INFO');
+    showMessage(t('updates'), t('waitScan'));
     return;
   }
   setWorking(true);
@@ -512,14 +529,17 @@ async function startUpdate(release) {
   } catch (err) {
     setWorking(false);
     setStatus(() => '');
-    Neutralino.os.showMessageBox(t('updates'), t('installFailed', { message: messageOf(err) }), 'OK', 'ERROR');
+    showMessage(t('updates'), t('installFailed', { message: messageOf(err) }));
   }
 }
 
 async function initUpdates(settings) {
   $('btn-check-updates').onclick = () => checkForUpdates(true);
   const updated = await finishUpdate().catch(() => null);
-  if (updated) Neutralino.os.showMessageBox(t('updates'), t('updated', { version: updated.to }), 'OK', 'INFO');
+  if (updated) {
+    $('updated').textContent = t('updated', { version: updated.to });
+    setTimeout(() => { $('updated').textContent = ''; }, UPDATED_NOTE);
+  }
   if (settings.checkUpdates !== false) setTimeout(() => checkForUpdates(false), UPDATE_STARTUP_DELAY);
 }
 

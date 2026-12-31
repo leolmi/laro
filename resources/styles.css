@@ -74,6 +74,7 @@ footer { display: flex; align-items: center; gap: 12px; padding: 8px 16px; backg
 #countdown:hover, #countdown:focus-visible { --icon: url(icons/refresh.svg); --icon-size: 26px; }
 .working #countdown { --icon: url(icons/progress_activity.svg); --icon-size: 20px; cursor: default; animation: spin 1s linear infinite; }
 #status { flex: 1; min-width: 0; margin: 0; min-height: 1.4em; color: var(--muted); overflow-wrap: anywhere; }
+#updated { flex: none; color: var(--muted); }
 #status.error { color: var(--error); }
 
 dialog { width: 480px; max-width: 94vw; max-height: 90vh; padding: 0; border: none; border-radius: 10px; background: var(--surface); color: var(--text); }
@@ -82,6 +83,7 @@ dialog small { color: var(--muted); overflow-wrap: anywhere; }
 dialog::backdrop { background: #0007; }
 dialog form { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
 dialog p { margin: 0; }
+.message { white-space: pre-line; overflow-wrap: anywhere; }
 dialog .row, .check { display: flex; align-items: center; gap: 8px; }
 dialog .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 #update-notes { max-height: 240px; overflow: auto; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; white-space: pre-wrap; font: inherit; }

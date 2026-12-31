@@ -34,7 +34,6 @@ nav button[aria-selected=true] { color: var(--text); font-weight: 600; border-bo
 #banner { display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 8px; background: var(--surface); }
 
 main { flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; }
-.working #scan .icon { animation: spin 1.2s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 
 table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; }
@@ -69,7 +68,11 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: #0f766e; }
 
 footer { display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: var(--surface); border-top: 1px solid var(--border); }
 /* tempo fino alla prossima scansione: un settore che si riempie (--elapsed da 0 a 1) */
-#countdown { flex: none; width: 18px; height: 18px; border: 2px solid #14b8a6; border-radius: 50%; background: conic-gradient(#14b8a6 calc(var(--elapsed, 0) * 1turn), transparent 0) content-box; padding: 1px; }
+#countdown { flex: none; width: 18px; height: 18px; border: 2px solid #14b8a6; border-radius: 50%; background: conic-gradient(#14b8a6 calc(var(--elapsed, 0) * 1turn), transparent 0) content-box; padding: 1px; cursor: pointer; }
+/* sotto il mouse diventa "aggiorna", durante la scansione un indicatore che gira */
+#countdown:hover, #countdown:focus-visible, .working #countdown { border: none; border-radius: 0; padding: 0; background: #14b8a6; -webkit-mask: var(--icon) center / var(--icon-size) no-repeat; mask: var(--icon) center / var(--icon-size) no-repeat; }
+#countdown:hover, #countdown:focus-visible { --icon: url(icons/refresh.svg); --icon-size: 26px; }
+.working #countdown { --icon: url(icons/progress_activity.svg); --icon-size: 20px; cursor: default; animation: spin 1s linear infinite; }
 #status { flex: 1; min-width: 0; margin: 0; min-height: 1.4em; color: var(--muted); overflow-wrap: anywhere; }
 #status.error { color: var(--error); }
 

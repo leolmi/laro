@@ -8,7 +8,7 @@ Tiene d'occhio la rete Wi-Fi di casa e avvisa con una notifica di Windows se com
 
 ## Uso
 
-Scarica `laro-win_x64.exe` dalle [release](https://github.com/leolmi/laro/releases) e avvialo: dopo la prima scansione segna i dispositivi che riconosci. Laro scansiona ogni 10 minuti (si cambia nelle impostazioni) o con **Scansiona ora**.
+Scarica `laro-win_x64.exe` dalle [release](https://github.com/leolmi/laro/releases) e avvialo: dopo la prima scansione segna i dispositivi che riconosci. Laro scansiona ogni 10 minuti (si cambia nelle impostazioni) o quando clicchi il cerchio in basso a destra.
 
 Chiudendo la finestra continua a sorvegliare: per uscire usa l'icona nell'area di notifica. L'avvio con Windows si attiva nelle impostazioni.
 

@@ -1,15 +1,14 @@
 // Testi dell'interfaccia in italiano e inglese. Nell'HTML: data-i18n (testo) e data-i18n-title (suggerimento).
 
 const it = {
-  scanNow: 'Scansiona ora',
   scanning: 'Scansione in corso…',
   settings: 'Impostazioni',
   devices: 'Dispositivi',
   history: 'Storico',
   starting: 'Avvio…',
   lastScan: 'Ultima scansione {time} · {present} rispondono su {total} · prossima {next}',
-  nextScan: 'Prossima scansione tra {n} min',
-  nextScanSoon: 'Prossima scansione tra meno di un minuto',
+  nextScan: 'Prossima scansione fra {n} min, oppure clicca per farla ora',
+  nextScanSoon: 'Prossima scansione fra meno di un minuto, oppure clicca per farla ora',
   scanFailed: 'Scansione non riuscita: {message}',
   saveFailed: 'Impossibile salvare i dati: {message}',
   dataUnreadable: 'I dati salvati non si leggono, scansioni ferme per non perderli: {message}',
@@ -135,15 +134,14 @@ const it = {
 };
 
 const en = {
-  scanNow: 'Scan now',
   scanning: 'Scanning…',
   settings: 'Settings',
   devices: 'Devices',
   history: 'History',
   starting: 'Starting…',
   lastScan: 'Last scan {time} · {present} of {total} answering · next {next}',
-  nextScan: 'Next scan in {n} min',
-  nextScanSoon: 'Next scan in less than a minute',
+  nextScan: 'Next scan in {n} min, or click to scan now',
+  nextScanSoon: 'Next scan in less than a minute, or click to scan now',
   scanFailed: 'Scan failed: {message}',
   saveFailed: 'Could not save the data: {message}',
   dataUnreadable: 'The saved data cannot be read, scans are stopped so as not to lose it: {message}',

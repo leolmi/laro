@@ -45,7 +45,8 @@ function setStatus(text, error = false) {
 function setWorking(on) {
   working = on;
   document.body.classList.toggle('working', on);
-  $('scan').disabled = on;
+  $('countdown').setAttribute('aria-disabled', on);
+  renderCountdown();
 }
 
 // ---------- date ----------
@@ -291,7 +292,7 @@ $('rename-cancel').onclick = () => $('rename').close('');
 
 const interval = () => (Number($('setting-interval').value) || DEFAULT_INTERVAL) * 60000;
 
-/** Il cerchio si riempie fino alla prossima scansione, che parte quando è pieno. */
+/** Il cerchio si riempie fino alla prossima scansione, che parte quando è pieno o con un click. */
 function renderCountdown() {
   const circle = $('countdown');
   circle.hidden = blocked;
@@ -375,7 +376,7 @@ async function openNetwork(id) {
   render();
 }
 
-$('scan').onclick = scan;
+$('countdown').onclick = scan;
 
 // ---------- finestra, area di notifica, avvio con Windows ----------
 

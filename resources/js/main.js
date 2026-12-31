@@ -113,7 +113,7 @@ function deviceRow(device) {
     iconButton('edit', t('rename'), () => rename(device)));
   if (!device.kind) actions.append(iconButton('delete', t('forget'), () => askForget(device)));
 
-  return el('tr', { className: device.known ? '' : 'unknown' },
+  return el('tr', { className: `${device.known ? '' : 'unknown'}${device.present ? '' : ' absent'}` },
     el('td', {}, dot), name, el('td', { textContent: device.ip }), el('td', { className: 'mac', textContent: device.mac }),
     el('td', { textContent: when(device.first) }), el('td', { textContent: when(device.last) }),
     el('td', { className: 'center' }, known), actions);

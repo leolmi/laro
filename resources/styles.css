@@ -45,6 +45,9 @@ td small { margin-left: 8px; color: var(--muted); }
 .center { text-align: center; }
 .mac { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .unknown td:first-child { box-shadow: inset 4px 0 var(--error); }
+/* non connessi attenuati; tornano pieni quando ci si lavora sopra */
+.absent { opacity: .45; }
+.absent:hover, .absent:focus-within { opacity: 1; }
 .dot { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--muted); border-radius: 50%; }
 .dot.on { background: #16a34a; border-color: #16a34a; }
 .badge { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; color: var(--muted); }

@@ -1,7 +1,7 @@
 import { scanNetwork, setAutostart, autostartEnabled, showToast, identifyDevice } from './network.js';
 import {
   emptyState, applyScan, displayName, doubtOf, isRandomMac, setKnown, setLabel, confirmMaybe, rejectMaybe, forget, setReport,
-  markAnswered,
+  markAnswered, setRepeater, viaOf, repeatersOf, macKind,
 } from './devices.js';
 import { loadState, saveState, claimInstance, iconFile } from './store.js';
 import { buildReport, PORTS } from './identify.js';
@@ -94,10 +94,14 @@ function iconButton(icon, title, onclick) {
   return button;
 }
 
+const namesOf = (devices) => devices.map(displayName).join(' / ');
+
 function doubtText(device) {
   const doubt = doubtOf(state, device);
   if (doubt === 'maybe') {
     const twin = state.devices.find((d) => d.id === device.maybe);
+    const via = viaOf(state, device);
+    if (via.length) return t('doubtMaybeVia', { name: twin ? displayName(twin) : '?', repeater: namesOf(via) });
     return t(isRandomMac(device.mac) ? 'doubtMaybe' : 'doubtMaybeFixed', { name: twin ? displayName(twin) : '?' });
   }
   return { shared: t('doubtShared'), ip: t('doubtIp'), random: t('doubtRandom') }[doubt] || '';
@@ -112,6 +116,9 @@ function deviceRow(device) {
   const name = el('td', {}, el('strong', { textContent: device.label || device.name || t('noName') }));
   if (device.label && device.name) name.append(el('small', { textContent: device.name }));
   if (device.kind) name.append(el('span', { className: 'badge', textContent: t(device.kind) }));
+  if (device.repeater) name.append(el('span', { className: 'badge', textContent: t('repeater') }));
+  const via = viaOf(state, device);
+  if (via.length) name.append(el('span', { className: 'badge', textContent: t('via', { name: namesOf(via) }), title: t('viaHint') }));
   if (!device.known) name.append(el('span', { className: 'badge alert', textContent: t('unknown') }));
   if (doubt && doubt !== 'random') name.append(el('span', { className: 'badge warn', textContent: t('uncertain'), title: doubtText(device) }));
   // di un conosciuto basta il suggerimento sul bollino; di uno sconosciuto la spiegazione si legge
@@ -217,7 +224,10 @@ const reportFacts = (r) => [
 function deviceMacs(device) {
   const macs = [device.mac, ...device.macs.filter((mac) => mac !== device.mac)];
   return macs.map((mac) => {
-    const kind = state.sharedMacs.includes(mac) ? t('macShared') : isRandomMac(mac) ? t('macRandom') : t('macReal');
+    const kind = {
+      own: t('macOwn'), repeater: t('macRepeater', { name: namesOf(repeatersOf(state, mac)) }), shared: t('macShared'),
+      factory: t('macFactory'), local: t('macLocal'), changing: t('macChanging'),
+    }[macKind(state, device, mac)];
     return { mac, note: macs.length > 1 && mac === device.mac ? `${t('macCurrent')}, ${kind}` : kind };
   });
 }
@@ -227,6 +237,7 @@ function deviceText(device) {
   const line = ([k, v]) => `${k}: ${v}`;
   return [
     device.label || device.name || t('noName'),
+    ...(device.repeater ? [t('isRepeater')] : []),
     ...deviceFacts(device).map(line),
     ...deviceMacs(device).map(({ mac, note }) => `MAC: ${mac} (${note})`),
     ...(device.report ? [guessText(device.report), ...reportFacts(device.report).map(line)] : []),
@@ -247,6 +258,11 @@ function renderInfo() {
     ...deviceFacts(device),
     ['MAC', el('ul', {}, ...deviceMacs(device).map(({ mac, note }) => el('li', {}, el('span', { className: 'mac', textContent: mac }), el('small', { textContent: note }))))],
   ]));
+
+  // router e questo PC non sono ripetitori
+  $('info-repeater-row').hidden = !!device.kind;
+  $('info-repeater').checked = !!device.repeater;
+  $('info-repeater-hint').hidden = !device.repeater;
 
   const busy = asking.has(device.id);
   const report = busy || askError ? null : device.report;
@@ -297,6 +313,7 @@ async function identify(id) {
   renderInfo();
 }
 
+$('info-repeater').onchange = (e) => change(() => setRepeater(state, shown, e.target.checked));
 $('info-ask').onclick = () => identify(shown);
 $('info-copy').onclick = async () => {
   await Neutralino.clipboard.writeText(deviceText(state.devices.find((d) => d.id === shown)));

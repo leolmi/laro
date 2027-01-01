@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyState, applyScan, setKnown, setLabel, confirmMaybe, rejectMaybe, forget, doubtOf, isRandomMac, markAnswered, HISTORY_LIMIT,
+  emptyState, applyScan, setKnown, setLabel, confirmMaybe, rejectMaybe, forget, doubtOf, isRandomMac, markAnswered, setRepeater, viaOf, macKind,
+  HISTORY_LIMIT,
 } from '../resources/js/devices.js';
 
 const TV = '00-11-22-00-00-01';
@@ -142,6 +143,50 @@ test('nuovo MAC rifiutato, o visto insieme all\'altro: è un dispositivo diverso
   const [b] = scan(s2, 2, e(6, RANDOM2, 'telefono.lan'));
   scan(s2, 3, e(5, RANDOM1, 'telefono.lan'), e(6, RANDOM2, 'telefono.lan'));
   assert.equal(b.maybe, null);
+});
+
+test('ripetitore: chi mostra il suo MAC passa da lui, e con un nome non è incerto', () => {
+  const s = home(e(4, REPEATER, 'rip.lan'), e(5, REPEATER, 'a.lan'), e(7, REPEATER));
+  const [rip, a, noName] = s.devices;
+  setRepeater(s, rip.id, true);
+  assert.deepEqual([rip, a, noName].map((d) => doubtOf(s, d)), [null, null, 'ip']);
+  assert.deepEqual([rip, a].map((d) => viaOf(s, d).length), [0, 1]);
+  assert.deepEqual([rip, a].map((d) => macKind(s, d, REPEATER)), ['own', 'repeater']);
+  setRepeater(s, rip.id, false);
+  assert.equal(doubtOf(s, a), 'shared');
+  assert.equal(macKind(s, a, REPEATER), 'shared');
+});
+
+test('il MAC del ripetitore non riconosce chi ci passa, nemmeno se è uno solo', () => {
+  const s = home(e(4, REPEATER, 'rip.lan'));
+  setRepeater(s, s.devices[0].id, true);
+  const [guest] = scan(s, 2, e(5, REPEATER, 'ospite.lan'));
+  assert.equal(viaOf(s, guest).length, 1);
+  assert.equal(doubtOf(s, guest), null);
+  // un altro IP senza nome, da solo: può essere chiunque
+  assert.equal(scan(s, 3, e(8, REPEATER)).length, 1);
+  assert.equal(s.devices.length, 3);
+});
+
+test('il ripetitore resta lui con un altro dei suoi MAC, e con un altro IP', () => {
+  const s = home(e(4, TV, 'rip.lan'));
+  const [rip] = s.devices;
+  setRepeater(s, rip.id, true);
+  assert.equal(scan(s, 2, e(4, RANDOM1, 'rip.lan')).length, 0);
+  assert.deepEqual(rip.macs, [TV, RANDOM1]);
+  assert.equal(scan(s, 3, e(9, TV)).length, 0);
+  assert.equal(rip.ip, '10.0.0.9');
+});
+
+test('un MAC diretto "cambia" solo se se ne sono visti almeno due non di fabbrica', () => {
+  const s = home(e(4, REPEATER, 'rip.lan'), e(5, RANDOM1, 'telefono.lan'));
+  const [rip, phone] = s.devices;
+  setRepeater(s, rip.id, true);
+  rip.macs.push('0A-CC-CC-CC-CC-03');
+  phone.macs.push('0A-CC-CC-CC-CC-03', TV);
+  assert.deepEqual(phone.macs.map((m) => macKind(s, phone, m)), ['local', 'repeater', 'factory']);
+  phone.macs.push(RANDOM2);
+  assert.equal(macKind(s, phone, RANDOM1), 'changing');
 });
 
 test('questo PC e il router sono conosciuti da soli', () => {

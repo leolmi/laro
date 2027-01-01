@@ -14,6 +14,7 @@ Chiudendo la finestra continua a sorvegliare: per uscire usa l'icona nell'area d
 
 - **Non risponde** non vuol dire andato via: può essere spento o in standby.
 - **Incerto**: più dispositivi hanno lo stesso MAC, di solito dietro un ripetitore, e Laro li distingue dal nome.
+- **È un ripetitore** (in Mostra informazioni): Laro sa che quei MAC sono suoi, e segna "via" chi ci passa attraverso. Lì conta il nome, non il MAC.
 - I telefoni cambiano MAC per privacy: se il nome è quello di un dispositivo conosciuto, Laro chiede se è lui.
 - Se il PC si collega a un'altra rete, Laro non la scansiona.
 

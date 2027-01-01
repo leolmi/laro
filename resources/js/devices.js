@@ -10,17 +10,41 @@ export const HISTORY_LIMIT = 2000;
 
 export const emptyState = (network) => ({ version: 1, network, sharedMacs: [], devices: [], history: [], lastScan: null });
 
-/** MAC casuale (amministrato localmente): secondo bit meno significativo del primo byte a 1. */
+/** MAC non di fabbrica (amministrato localmente): secondo bit meno significativo del primo byte a 1. Non dice se cambia. */
 export const isRandomMac = (mac) => (parseInt(mac.slice(0, 2), 16) & 2) === 2;
 
 const sameName = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 export const displayName = (device) => device.label || device.name || device.ip;
 
+/**
+ * Ripetitori, indicati dall'utente, a cui appartiene il MAC: chi si presenta con quello ci passa attraverso. Più di
+ * uno se sono in cascata.
+ */
+export const repeatersOf = (state, mac) => state.devices.filter((d) => d.repeater && d.macs.includes(mac));
+
+/** Ripetitori da cui passa adesso il dispositivo; nessuno per un ripetitore, che mostra i MAC suoi. */
+export const viaOf = (state, device) => (device.repeater || device.kind ? [] : repeatersOf(state, device.mac));
+
+/**
+ * Che cosa si sa di un MAC del dispositivo: 'own' (è un ripetitore), 'repeater' (di un altro), 'shared', 'factory',
+ * 'local' (non di fabbrica), 'changing' (non di fabbrica, e se ne sono visti altri così: lo cambia davvero).
+ */
+export function macKind(state, device, mac) {
+  if (device.repeater) return 'own';
+  const indirect = (m) => repeatersOf(state, m).length > 0 || state.sharedMacs.includes(m);
+  if (repeatersOf(state, mac).length) return 'repeater';
+  if (state.sharedMacs.includes(mac)) return 'shared';
+  if (!isRandomMac(mac)) return 'factory';
+  return device.macs.filter((m) => isRandomMac(m) && !indirect(m)).length > 1 ? 'changing' : 'local';
+}
+
 /** Perché l'identificazione non è certa: 'maybe', 'ip', 'shared', 'random'; null se lo è. */
 export function doubtOf(state, device) {
   if (device.kind) return null;
   if (device.maybe) return 'maybe';
+  // il MAC del ripetitore è spiegato: resta il dubbio solo senza un nome
+  if (repeatersOf(state, device.mac).length) return device.name || device.repeater ? null : 'ip';
   if (state.sharedMacs.includes(device.mac)) return device.name ? 'shared' : 'ip';
   return !device.known && isRandomMac(device.mac) ? 'random' : null;
 }
@@ -41,16 +65,22 @@ function match(state, entries) {
       if (device) { found.set(entry, device); taken.add(device); }
     }
   };
-  const shared = (e) => state.sharedMacs.includes(e.mac);
+  const ofRepeater = new Set(state.devices.filter((d) => d.repeater).flatMap((d) => d.macs));
+  const shared = (e) => state.sharedMacs.includes(e.mac) || ofRepeater.has(e.mac);
   const hasMac = (e, d) => d.macs.includes(e.mac);
   pass((e, d) => !!e.kind && e.kind === d.kind);
   pass((e, d) => hasMac(e, d) && sameName(e.name, d.name) && e.ip === d.ip);
   pass((e, d) => hasMac(e, d) && sameName(e.name, d.name));
+  // un ripetitore può mostrare un altro dei suoi MAC
+  pass((e, d) => d.repeater && sameName(e.name, d.name) && e.ip === d.ip);
   // un nome che manca può essere una mancata risposta del DNS; uno che compare su un dispositivo conosciuto
   // solo per IP può invece essere di un altro
   pass((e, d) => shared(e) && hasMac(e, d) && e.ip === d.ip && (!e.name || (!d.name && !d.known)));
   // stesso MAC ma nome e IP entrambi diversi: probabile ripetitore visto finora con un solo dispositivo
   pass((e, d) => !shared(e) && hasMac(e, d) && !(e.name && d.name && !sameName(e.name, d.name) && e.ip !== d.ip));
+  // il MAC di fabbrica di un ripetitore, finché nessun altro lo ha mostrato, è ancora il suo
+  pass((e, d) => d.repeater && hasMac(e, d) && !state.sharedMacs.includes(e.mac) && !isRandomMac(e.mac)
+    && !(e.name && d.name && !sameName(e.name, d.name)));
   return { found, taken };
 }
 
@@ -113,6 +143,11 @@ export function setKnown(state, id, known) {
   if (known) device.maybe = null;
 }
 
+/** Il dispositivo è un ripetitore: tutti i MAC visti su di lui sono suoi, anche quando li mostra chi ci passa. */
+export function setRepeater(state, id, repeater) {
+  byId(state, id).repeater = repeater;
+}
+
 export function setLabel(state, id, label) {
   byId(state, id).label = label.trim();
 }
@@ -152,6 +187,7 @@ export function confirmMaybe(state, id) {
   Object.assign(target, {
     mac: device.mac, ip: device.ip, name: device.name || target.name, last: device.last, present: device.present, misses: device.misses,
     ...(device.report && { report: device.report }),
+    ...(device.repeater && { repeater: true }),
   });
   for (const event of state.history) if (event.id === id) event.id = target.id;
   forget(state, id);

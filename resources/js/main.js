@@ -240,11 +240,13 @@ function deviceText(device) {
     ...(device.repeater ? [t('isRepeater')] : []),
     ...deviceFacts(device).map(line),
     ...deviceMacs(device).map(({ mac, note }) => `MAC: ${mac} (${note})`),
-    ...(device.report ? [guessText(device.report), ...reportFacts(device.report).map(line)] : []),
+    ...(device.report ? [guessText(device), ...reportFacts(device.report).map(line)] : []),
   ].join('\n');
 }
 
-function guessText({ guess, sure }) {
+function guessText({ report: { guess, sure }, present }) {
+  // chi è in rete ha risposto almeno alla scansione: "nessuna risposta" sembrerebbe smentire lo stato
+  if (guess === 'silent' && present) return t('silentPresent');
   const text = t(`guess_${guess}`);
   return ['silent', 'unknown'].includes(guess) ? text : t(sure ? 'probably' : 'maybeIs', { guess: text });
 }
@@ -269,7 +271,7 @@ function renderInfo() {
   // questo PC non si interroga
   $('report').hidden = $('info-ask').hidden = device.kind === 'self';
   $('report').classList.toggle('busy', busy);
-  $('report-guess').textContent = busy ? t('identifying', { name: displayName(device) }) : askError || (report ? guessText(report) : '');
+  $('report-guess').textContent = busy ? t('identifying', { name: displayName(device) }) : askError || (report ? guessText(device) : '');
   $('report-facts').replaceChildren(...rows(report ? reportFacts(report) : []));
   $('report-note').textContent = report ? t('reportAt', { time: when(report.at) }) : t('identifyHint');
   $('info-ask').disabled = busy;

@@ -17,7 +17,7 @@ Chiudendo la finestra continua a sorvegliare: per uscire usa l'icona nell'area d
 - I telefoni cambiano MAC per privacy: se il nome è quello di un dispositivo conosciuto, Laro chiede se è lui.
 - Se il PC si collega a un'altra rete, Laro non la scansiona.
 
-**Identifica** (la lente su ogni dispositivo) prova alcune porte note e chiede al dispositivo come si presenta, solo quando lo chiedi: ne esce un'ipotesi, non una certezza. Non accede a nulla e non prova password.
+**Mostra informazioni** (la "i" su ogni dispositivo) elenca tutti i MAC con cui Laro lo riconosce e quello che ne sa, da copiare. Da lì **Identifica** prova alcune porte note e chiede al dispositivo come si presenta, solo quando lo chiedi: ne esce un'ipotesi, non una certezza. Non accede a nulla e non prova password.
 
 Nomi, MAC e IP restano in `%APPDATA%\laro`.
 

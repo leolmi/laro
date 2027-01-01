@@ -90,10 +90,14 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap:
 #update-notes:empty, .update-blocker:empty { display: none; }
 .update-blocker { color: var(--warn); }
 #rename-input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: inherit; font: inherit; }
+#report { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+#report-guess:empty { display: none; }
 #report-guess { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 #report.busy #report-guess { font-size: 14px; font-weight: 400; }
 #report.busy #report-guess::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 2px solid #0f766e; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
-#report-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
-#report-facts:empty { display: none; }
-#report-facts dt { color: var(--muted); }
-#report-facts dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+dialog dl:empty { display: none; }
+dialog dt { color: var(--muted); }
+dialog dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+dialog dd ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+dialog dd small { margin-left: 8px; }

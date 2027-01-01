@@ -51,15 +51,18 @@
     </form>
   </dialog>
 
-  <dialog id="report">
+  <dialog id="info">
     <form method="dialog">
-      <h2 id="report-title"></h2>
-      <p id="report-guess" role="status"></p>
-      <dl id="report-facts"></dl>
-      <small id="report-note"></small>
+      <h2 id="info-title"></h2>
+      <dl id="info-facts"></dl>
+      <section id="report">
+        <p id="report-guess" role="status"></p>
+        <dl id="report-facts"></dl>
+        <small id="report-note"></small>
+      </section>
       <div class="actions">
-        <button type="button" id="report-copy" class="btn" data-i18n="copy"></button>
-        <button type="button" id="report-again" class="btn" data-i18n="askAgain"></button>
+        <button type="button" id="info-copy" class="btn" data-i18n="copy"></button>
+        <button type="button" id="info-ask" class="btn" data-i18n="identify"></button>
         <button class="btn primary" data-i18n="close"></button>
       </div>
     </form>

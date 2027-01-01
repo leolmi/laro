@@ -126,10 +126,8 @@ function deviceRow(device) {
   known.setAttribute('aria-label', `${t('colKnown')}: ${displayName(device)}`);
   known.onchange = () => change(() => setKnown(state, device.id, known.checked));
 
-  const actions = el('td', { className: 'row-actions' });
-  if (device.kind !== 'self') actions.append(iconButton('manage_search', t('identify'), () => openReport(device.id)));
-  actions.append(iconButton('content_copy', t('copyDevice'), (e) => copyDevice(device, e.currentTarget)),
-    iconButton('edit', t('rename'), () => rename(device)));
+  const actions = el('td', { className: 'row-actions' },
+    iconButton('info', t('info'), () => openInfo(device.id)), iconButton('edit', t('rename'), () => rename(device)));
   if (!device.kind) actions.append(iconButton('delete', t('forget'), () => askForget(device)));
 
   return el('tr', { className: `${device.known ? '' : 'unknown'}${device.present ? '' : ' absent'}` },
@@ -169,6 +167,7 @@ function render() {
     banner(baseline ? t('firstScan') : t('unknownCount', { n: unknown.length }), t('allKnown'),
       () => change(() => unknown.filter((d) => !d.maybe).forEach((d) => setKnown(state, d.id, true))));
   } else banner('', '', null);
+  if ($('info').open) renderInfo();
 }
 
 const save = () => saveState(state).catch((err) => setStatus(() => t('saveFailed', { message: messageOf(err) }), true));
@@ -190,50 +189,48 @@ async function rename(device) {
   if (dlg.returnValue === 'save') change(() => setLabel(state, device.id, $('rename-input').value));
 }
 
-// ---------- identificazione, solo su richiesta ----------
+// ---------- informazioni sul dispositivo e identificazione, solo su richiesta ----------
 
-/** Dispositivo mostrato nella finestra del report. */
-let reported = null;
+/** Dispositivo mostrato nella finestra delle informazioni. */
+let shown = null;
+/** Errore dell'ultima identificazione di quel dispositivo. */
+let askError = '';
 /** Dispositivi a cui si sta chiedendo adesso. */
 const asking = new Set();
 
-/** Righe del report, se c'è, più IP e MAC. */
-function deviceFacts(device) {
-  const r = device.report;
-  const mac = state.sharedMacs.includes(device.mac) ? 'macShared' : (isRandomMac(device.mac) ? 'macRandom' : 'macReal');
-  return [
-    ...(r ? [
-      [t('factName'), r.names.join(', ')],
-      [t('factModel'), r.model],
-      [t('factPorts'), r.open.map((p) => `${p} (${PORTS[p]})`).join(', ') || t('nonePorts', { n: Object.keys(PORTS).length })],
-      [t('factServices'), r.services.join(', ') || t('none')],
-    ] : []),
-    ['IP', device.ip],
-    [t('factMac'), `${device.mac} · ${{ macShared: t('macShared'), macRandom: t('macRandom'), macReal: t('macReal') }[mac]}`],
-  ].filter(([, value]) => value);
+const deviceFacts = (device) => [
+  [t('routerName'), device.label ? device.name : ''],
+  [t('factState'), t(device.present ? 'present' : 'absent')],
+  ['IP', device.ip],
+  [t('colFirst'), when(device.first)],
+  [t('colLast'), when(device.last)],
+].filter(([, value]) => value);
+
+const reportFacts = (r) => [
+  [t('factName'), r.names.join(', ')],
+  [t('factModel'), r.model],
+  [t('factPorts'), r.open.map((p) => `${p} (${PORTS[p]})`).join(', ') || t('nonePorts', { n: Object.keys(PORTS).length })],
+  [t('factServices'), r.services.join(', ') || t('none')],
+].filter(([, value]) => value);
+
+/** Tutti i MAC con cui il dispositivo è riconosciuto, prima quello attuale: [{ mac, note }]. */
+function deviceMacs(device) {
+  const macs = [device.mac, ...device.macs.filter((mac) => mac !== device.mac)];
+  return macs.map((mac) => {
+    const kind = state.sharedMacs.includes(mac) ? t('macShared') : isRandomMac(mac) ? t('macRandom') : t('macReal');
+    return { mac, note: macs.length > 1 && mac === device.mac ? `${t('macCurrent')}, ${kind}` : kind };
+  });
 }
 
 /** Tutto quello che si sa del dispositivo, in testo semplice, per cercare informazioni altrove. */
 function deviceText(device) {
-  const facts = [
-    [t('routerName'), device.label ? device.name : ''],
-    ...deviceFacts(device),
-    [t('colFirst'), when(device.first)],
-    [t('colLast'), when(device.last)],
-  ].filter(([, value]) => value).map(([k, v]) => `${k}: ${v}`);
-  const report = device.report ? [guessText(device.report)] : [];
-  return [device.label || device.name || t('noName'), ...report, ...facts].join('\n');
-}
-
-async function copyDevice(device, button) {
-  await Neutralino.clipboard.writeText(deviceText(device));
-  const icon = button.querySelector('.icon');
-  icon.style.setProperty('--icon', 'url(icons/check.svg)');
-  button.title = t('copied');
-  setTimeout(() => {
-    icon.style.setProperty('--icon', 'url(icons/content_copy.svg)');
-    button.title = t('copyDevice');
-  }, 1500);
+  const line = ([k, v]) => `${k}: ${v}`;
+  return [
+    device.label || device.name || t('noName'),
+    ...deviceFacts(device).map(line),
+    ...deviceMacs(device).map(({ mac, note }) => `MAC: ${mac} (${note})`),
+    ...(device.report ? [guessText(device.report), ...reportFacts(device.report).map(line)] : []),
+  ].join('\n');
 }
 
 function guessText({ guess, sure }) {
@@ -241,26 +238,34 @@ function guessText({ guess, sure }) {
   return ['silent', 'unknown'].includes(guess) ? text : t(sure ? 'probably' : 'maybeIs', { guess: text });
 }
 
-function renderReport(error = '') {
-  const device = state?.devices.find((d) => d.id === reported);
-  if (!device) { $('report').close(); return; }
+function renderInfo() {
+  const device = state?.devices.find((d) => d.id === shown);
+  if (!device) { $('info').close(); return; }
+  const rows = (facts) => facts.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', {}, v)]);
+  $('info-title').textContent = displayName(device);
+  $('info-facts').replaceChildren(...rows([
+    ...deviceFacts(device),
+    ['MAC', el('ul', {}, ...deviceMacs(device).map(({ mac, note }) => el('li', {}, el('span', { className: 'mac', textContent: mac }), el('small', { textContent: note }))))],
+  ]));
+
   const busy = asking.has(device.id);
-  const report = busy || error ? null : device.report;
-  $('report-title').textContent = displayName(device);
+  const report = busy || askError ? null : device.report;
+  // questo PC non si interroga
+  $('report').hidden = $('info-ask').hidden = device.kind === 'self';
   $('report').classList.toggle('busy', busy);
-  $('report-guess').textContent = error || (busy ? t('identifying', { name: displayName(device) }) : report ? guessText(report) : '');
-  $('report-facts').replaceChildren(...(report ? deviceFacts(device) : []).flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v })]));
+  $('report-guess').textContent = busy ? t('identifying', { name: displayName(device) }) : askError || (report ? guessText(report) : '');
+  $('report-facts').replaceChildren(...rows(report ? reportFacts(report) : []));
   $('report-note').textContent = report ? t('reportAt', { time: when(report.at) }) : t('identifyHint');
-  $('report-again').disabled = busy;
-  $('report-copy').hidden = !report;
-  $('report-copy').textContent = t('copy');
+  $('info-ask').disabled = busy;
+  $('info-ask').textContent = t(device.report ? 'askAgain' : 'identify');
+  $('info-copy').textContent = t('copy');
 }
 
-function openReport(id) {
-  reported = id;
-  $('report').showModal();
-  if (state.devices.find((d) => d.id === id).report || asking.has(id)) renderReport();
-  else identify(id);
+function openInfo(id) {
+  shown = id;
+  askError = '';
+  renderInfo();
+  $('info').showModal();
 }
 
 async function identify(id) {
@@ -269,8 +274,9 @@ async function identify(id) {
   const from = state;
   const device = from.devices.find((d) => d.id === id);
   let error = '';
+  askError = '';
   asking.add(id);
-  renderReport();
+  renderInfo();
   try {
     const raw = await identifyDevice(device.ip, from.network.id);
     if (!raw) throw new Error(t('errNotHere'));
@@ -286,13 +292,15 @@ async function identify(id) {
   } finally {
     asking.delete(id);
   }
-  if ($('report').open && reported === id) renderReport(error);
+  if (!$('info').open || shown !== id) return;
+  askError = error;
+  renderInfo();
 }
 
-$('report-again').onclick = () => identify(reported);
-$('report-copy').onclick = async () => {
-  await Neutralino.clipboard.writeText(deviceText(state.devices.find((d) => d.id === reported)));
-  $('report-copy').textContent = t('copied');
+$('info-ask').onclick = () => identify(shown);
+$('info-copy').onclick = async () => {
+  await Neutralino.clipboard.writeText(deviceText(state.devices.find((d) => d.id === shown)));
+  $('info-copy').textContent = t('copied');
 };
 
 async function askForget(device) {

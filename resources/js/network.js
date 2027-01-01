@@ -1,5 +1,5 @@
 // Rete locale, letta con uno script PowerShell senza installare nulla e senza amministratore: ping della /24 (due
-// passate), poi la tabella dei vicini di Windows per i MAC e il DNS del router per i nomi. Solo osservazione.
+// passate, più altre per i dispositivi già visti che tacciono), poi la tabella dei vicini di Windows per i MAC e il DNS del router per i nomi. Solo osservazione.
 
 import { t } from './i18n.js';
 import { PORTS, SERVICES } from './identify.js';
@@ -37,16 +37,17 @@ async function runScript(request) {
 
 /**
  * Scansiona la rete. Con `expected` (MAC del router) una rete diversa non viene toccata: risponde solo { network }.
+ * `known`: IP dei dispositivi già visti, su cui insistere se non rispondono subito.
  * { network: { id, name, prefix, gateway }, entries: [{ ip, mac, name, kind }] | null }
  */
-export async function scanNetwork(expected) {
-  const result = await runScript({ action: 'scan', expected: expected || '' });
+export async function scanNetwork(expected, known = []) {
+  const result = await runScript({ action: 'scan', expected: expected || '', known });
   return { network: result.network, entries: result.entries ?? null };
 }
 
 /**
  * Interroga un solo dispositivo, su richiesta: prova a collegarsi alle porte note e chiede come si presenta (mDNS e
- * UPnP). Nessun accesso e nessuna password. Risposte grezze per identify.js, null se la rete non è quella attesa.
+ * UPnP). Nessun accesso e nessuna password. Risposte grezze per identify.js, con il MAC se ha risposto; null se la rete non è quella attesa.
  */
 export async function identifyDevice(ip, expected) {
   const result = await runScript({ action: 'identify', ip, expected, ports: Object.keys(PORTS).map(Number), services: SERVICES });
@@ -222,7 +223,12 @@ try {
       $text = Get-Page ("http://" + $ip + ":8008/setup/eureka_info?params=name")
       if ($text) { $pages.Add(@{ kind = 'cast'; text = $text }) | Out-Null }
     }
-    Write-Result @{ network = $network; open = $open; refused = $refused; replies = @($replies.ToArray()); pages = @($pages.ToArray()) }
+    # the MAC only if the device answered now, by any means
+    $mac = ''
+    if ($open.Count -or $refused -or $replies.Count -or (Invoke-PingAll @($ip))) {
+      $mac = [string](Get-NetNeighbor -InterfaceIndex $adapter.ifIndex -IPAddress $ip -ErrorAction SilentlyContinue | Select-Object -First 1).LinkLayerAddress
+    }
+    Write-Result @{ network = $network; mac = $mac; open = $open; refused = $refused; replies = @($replies.ToArray()); pages = @($pages.ToArray()) }
     exit 0
   }
 
@@ -230,6 +236,14 @@ try {
   $alive = @{}
   Invoke-PingAll $ips | ForEach-Object { $alive[$_] = $true }
   Invoke-PingAll @($ips | Where-Object { -not $alive[$_] }) | ForEach-Object { $alive[$_] = $true }
+
+  # a sleeping phone wakes its Wi-Fi only now and then: spaced retries, only for devices already seen
+  foreach ($round in 1..4) {
+    $silent = @($ips | Where-Object { $req.known -contains $_ -and -not $alive[$_] })
+    if (-not $silent.Count) { break }
+    Start-Sleep -Milliseconds 700
+    Invoke-PingAll $silent | ForEach-Object { $alive[$_] = $true }
+  }
 
   # who ignores the ping still answers ARP: only a fresh answer (Reachable) counts, an old entry (Stale) does not
   $entries = @(Get-NetNeighbor -InterfaceIndex $adapter.ifIndex -AddressFamily IPv4 | Where-Object {

@@ -124,6 +124,20 @@ export function setReport(state, id, report) {
   return device ?? null;
 }
 
+/**
+ * Il dispositivo ha risposto fuori da una scansione: è connesso. Non vale se all'IP risponde un altro MAC, o se
+ * quell'IP è ormai di un altro dispositivo presente.
+ */
+export function markAnswered(state, id, mac, now) {
+  const device = byId(state, id);
+  if (!device?.macs.includes(mac) || state.devices.some((d) => d !== device && d.present && d.ip === device.ip)) return;
+  device.last = now;
+  device.misses = 0;
+  if (device.present) return;
+  device.present = true;
+  record(state, device, 'arrive', now);
+}
+
 /** Il dispositivo è un altro, non quello proposto: resta sconosciuto. */
 export function rejectMaybe(state, id) {
   byId(state, id).maybe = null;

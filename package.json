@@ -1,6 +1,6 @@
 {
   "name": "laro",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Tiene d'occhio la rete Wi-Fi e avvisa se compare un ospite inatteso",
   "type": "module",
   "scripts": {

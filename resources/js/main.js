@@ -1,6 +1,7 @@
 import { scanNetwork, setAutostart, autostartEnabled, showToast, identifyDevice } from './network.js';
 import {
   emptyState, applyScan, displayName, doubtOf, isRandomMac, setKnown, setLabel, confirmMaybe, rejectMaybe, forget, setReport,
+  markAnswered,
 } from './devices.js';
 import { loadState, saveState, claimInstance, iconFile } from './store.js';
 import { buildReport, PORTS } from './identify.js';
@@ -274,6 +275,10 @@ async function identify(id) {
     const raw = await identifyDevice(device.ip, from.network.id);
     if (!raw) throw new Error(t('errNotHere'));
     if (setReport(from, id, buildReport(raw, device, Date.now()))) {
+      markAnswered(from, id, raw.mac, Date.now());
+      render();
+      // la scritta in basso conta i presenti
+      setStatus(status, statusError);
       await saveState(from).catch((err) => setStatus(() => t('saveFailed', { message: messageOf(err) }), true));
     }
   } catch (err) {
@@ -347,7 +352,7 @@ async function scan() {
   setWorking(true);
   setStatus(() => t('scanning'));
   try {
-    const { network, entries } = await scanNetwork(watched);
+    const { network, entries } = await scanNetwork(watched, [...new Set(state?.devices.map((d) => d.ip))]);
     otherNetwork = entries ? null : network;
     if (entries) {
       if (!watched) await saveSetting('network', watched = network.id);

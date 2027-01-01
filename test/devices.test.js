@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  emptyState, applyScan, setKnown, setLabel, confirmMaybe, rejectMaybe, forget, doubtOf, isRandomMac, HISTORY_LIMIT,
+  emptyState, applyScan, setKnown, setLabel, confirmMaybe, rejectMaybe, forget, doubtOf, isRandomMac, markAnswered, HISTORY_LIMIT,
 } from '../resources/js/devices.js';
 
 const TV = '00-11-22-00-00-01';
@@ -50,6 +50,29 @@ test('assente solo dopo due scansioni a vuoto; storico di uscita e ritorno', () 
   assert.deepEqual(s.history.map((h) => h.type), ['new', 'leave', 'arrive']);
   assert.equal(s.history[1].seen, 1);
   assert.equal(s.devices[0].first, 1);
+});
+
+test('chi risponde a Identifica torna connesso, se è davvero lui', () => {
+  const s = home(e(5, TV, 'tv.lan'));
+  scan(s, 2);
+  scan(s, 3);
+  const [tv] = s.devices;
+  markAnswered(s, tv.id, '', 4);
+  markAnswered(s, tv.id, RANDOM1, 4);
+  assert.equal(tv.present, false);
+  markAnswered(s, tv.id, TV, 5);
+  assert.deepEqual([tv.present, tv.last, tv.misses], [true, 5, 0]);
+  markAnswered(s, tv.id, TV, 6);
+  assert.deepEqual(s.history.map((h) => h.type), ['new', 'leave', 'arrive']);
+});
+
+test('dietro un ripetitore non torna connesso se il suo IP è ormai di un altro', () => {
+  const s = home(e(5, REPEATER, 'a.lan'), e(6, REPEATER, 'b.lan'));
+  scan(s, 2, e(5, REPEATER, 'b.lan'));
+  scan(s, 3, e(5, REPEATER, 'b.lan'));
+  const a = s.devices.find((d) => d.name === 'a.lan');
+  markAnswered(s, a.id, REPEATER, 4);
+  assert.equal(a.present, false);
 });
 
 test('stesso MAC su più IP: dispositivi distinti per nome, segnati incerti', () => {

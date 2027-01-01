@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
   "applicationId": "it.leo.laro",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "defaultMode": "window",
   "documentRoot": "/resources/",
   "url": "/",
